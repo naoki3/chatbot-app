@@ -17,7 +17,7 @@ Documents and chat history last only for the browser session. The text of upload
 
 ## Demo
 
-Open `demo/index.html` in a browser. It shows how the app works in Japanese and English without calling any AI: answers are prepared in advance and the documents are fictional.
+The app shows a demo when `OPENAI_API_KEY` or `OPENAI_API_MODEL` is not set. You can also open `demo/index.html` directly in a browser. It shows how the app works in Japanese and English without calling any AI: answers are prepared in advance and the documents are fictional.
 
 ---
 
