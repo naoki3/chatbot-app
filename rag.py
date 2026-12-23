@@ -20,13 +20,17 @@ splitter = RecursiveCharacterTextSplitter(
 )
 
 
+class DocumentError(ValueError):
+    """A file that cannot be used. The message is a key of i18n.TEXT."""
+
+
 def _decode(data: bytes) -> str:
     for encoding in ("utf-8-sig", "cp932"):
         try:
             return data.decode(encoding)
         except UnicodeDecodeError:
             continue
-    raise ValueError("文字コードを判別できません(UTF-8 または Shift_JIS に対応)")
+    raise DocumentError("unknown_encoding")
 
 
 def load_document(name: str, data: bytes) -> list[Document]:
@@ -42,7 +46,7 @@ def load_document(name: str, data: bytes) -> list[Document]:
 
     docs = [doc for doc in docs if doc.page_content.strip()]
     if not docs:
-        raise ValueError("テキストを抽出できません(スキャン画像のPDFは未対応)")
+        raise DocumentError("no_text")
     return docs
 
 

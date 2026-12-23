@@ -6,15 +6,15 @@ from langchain_core.messages import AIMessageChunk, ToolMessage
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
 from agent import build_agent
-from rag import SUPPORTED_TYPES, DocumentIndex, source_label
+from i18n import LANGUAGES, TEXT, default_language
+from rag import SUPPORTED_TYPES, DocumentError, DocumentIndex, source_label
 
 load_dotenv()
 
-TOOL_LABELS = {
-    "search_documents": "文書を検索しました",
-    "web_search": "Webを検索しました",
-    "search_wikipedia": "Wikipediaを検索しました",
-}
+
+def t(key, **values):
+    """Return UI text in the selected language."""
+    return TEXT[st.session_state.language][key].format(**values)
 
 
 def init_session():
@@ -46,15 +46,17 @@ def sync_documents(files):
         if file.file_id in index.file_ids:
             continue
         try:
-            with st.spinner(f"{file.name} を読み込み中..."):
+            with st.spinner(t("loading", name=file.name)):
                 index.add(file.file_id, file.name, file.getvalue())
+        except DocumentError as error:
+            st.error(f"{file.name}: {t(str(error))}")
         except Exception as error:
             st.error(f"{file.name}: {error}")
 
 
 def show_sources(sources):
     if sources:
-        with st.expander("検索でヒットした箇所"):
+        with st.expander(t("sources")):
             for source in sources:
                 st.caption(source["label"])
                 st.text(source["text"])
@@ -69,7 +71,7 @@ def answer(history):
         {"messages": history}, stream_mode="messages"
     ):
         if isinstance(message, ToolMessage):
-            status.caption(TOOL_LABELS.get(message.name, message.name))
+            status.caption(t(message.name))
             for doc in message.artifact or []:
                 source = {"label": source_label(doc), "text": doc.page_content}
                 if source not in sources:
@@ -82,32 +84,47 @@ def answer(history):
     return text, sources
 
 
+if "language" not in st.session_state:
+    st.session_state.language = default_language(st.context.locale)
+
 st.title("RAG Chatbot")
+
+with st.sidebar:
+    st.radio(
+        "Language / 言語",
+        LANGUAGES,
+        format_func=LANGUAGES.get,
+        key="language",
+        horizontal=True,
+    )
 
 if "agent" not in st.session_state:
     missing = [
         name for name in ("OPENAI_API_KEY", "OPENAI_API_MODEL") if not os.getenv(name)
     ]
     if missing:
-        st.error("環境変数を設定してください: " + ", ".join(missing))
+        st.error(t("missing_env", names=", ".join(missing)))
         st.stop()
     init_session()
 
 with st.sidebar:
-    st.header("文書")
+    st.header(t("documents"))
     sync_documents(
         st.file_uploader(
-            "質問したい文書を追加", type=SUPPORTED_TYPES, accept_multiple_files=True
+            t("upload"),
+            type=SUPPORTED_TYPES,
+            accept_multiple_files=True,
+            key="files",
         )
     )
-    st.caption(f"{len(st.session_state.index.file_ids)} 件を検索対象にしています")
+    st.caption(t("indexed", count=len(st.session_state.index.file_ids)))
 
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
         show_sources(message.get("sources"))
 
-if prompt := st.chat_input("質問を入力"):
+if prompt := st.chat_input(t("ask"), key="prompt"):
     st.session_state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.markdown(prompt)
@@ -120,7 +137,7 @@ if prompt := st.chat_input("質問を入力"):
         try:
             text, sources = answer(history)
         except Exception as error:
-            st.error(f"回答を生成できませんでした: {error}")
+            st.error(t("answer_failed", error=error))
             st.stop()
         show_sources(sources)
 
