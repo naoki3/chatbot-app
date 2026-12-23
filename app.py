@@ -1,4 +1,6 @@
+import logging
 import os
+from pathlib import Path
 
 import streamlit as st
 from dotenv import load_dotenv
@@ -15,6 +17,20 @@ load_dotenv()
 def t(key, **values):
     """Return UI text in the selected language."""
     return TEXT[st.session_state.language][key].format(**values)
+
+
+def show_demo():
+    """Fill the page with the demo, which needs no API key."""
+    st.html(
+        """<style>
+        [data-testid="stMainBlockContainer"] {max-width: none; padding: 3.75rem 0 0}
+        [data-testid="stMainBlockContainer"] iframe {
+            display: block; height: calc(100dvh - 3.75rem)
+        }
+        </style>"""
+    )
+    page = Path(__file__).parent / "demo" / "index.html"
+    st.iframe(page.read_text(encoding="utf-8"), height=700)
 
 
 def init_session():
@@ -84,6 +100,14 @@ def answer(history):
     return text, sources
 
 
+missing = [
+    name for name in ("OPENAI_API_KEY", "OPENAI_API_MODEL") if not os.getenv(name)
+]
+if missing:
+    logging.warning("Showing the demo. Not set: %s", ", ".join(missing))
+    show_demo()
+    st.stop()
+
 if "language" not in st.session_state:
     st.session_state.language = default_language(st.context.locale)
 
@@ -99,12 +123,6 @@ with st.sidebar:
     )
 
 if "agent" not in st.session_state:
-    missing = [
-        name for name in ("OPENAI_API_KEY", "OPENAI_API_MODEL") if not os.getenv(name)
-    ]
-    if missing:
-        st.error(t("missing_env", names=", ".join(missing)))
-        st.stop()
     init_session()
 
 with st.sidebar:
