@@ -1,12 +1,46 @@
-# Chatbot App
+# RAG Chatbot
 
-This repository is an AI chatbot application created using **Python and Streamlit**.
+An AI chatbot built with **Python and Streamlit** that answers questions about the documents you upload.
 
 ---
 
 ## Overview
 
-- Built a Web UI using Streamlit and implemented an AI chatbot that leverages the OpenAI API.
+- Upload PDF, TXT or Markdown files in the sidebar. They are split into chunks, embedded with the OpenAI API and kept in an in-memory vector store.
+- An agent searches those chunks to answer, and can also use web search (DuckDuckGo) and Wikipedia.
+- The interface switches between Japanese and English, starting in the browser's language.
+- The excerpts that were retrieved are shown under each answer.
+
+Documents and chat history last only for the browser session. The text of uploaded files is sent to the OpenAI API. Scanned PDFs without a text layer are not supported.
+
+---
+
+## Demo
+
+Open `demo/index.html` in a browser. It shows how the app works in Japanese and English without calling any AI: answers are prepared in advance and the documents are fictional.
+
+---
+
+## Setup
+
+Requires Python 3.10.
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env   # then set OPENAI_API_KEY and OPENAI_API_MODEL
+streamlit run app.py
+```
+
+Run the tests with `pip install pytest && python -m pytest`.
+
+---
+
+## Files
+
+- `app.py`: Streamlit UI
+- `agent.py`: agent, system prompt and tools
+- `i18n.py`: interface text in Japanese and English
+- `rag.py`: document loading, chunking and vector search
 
 ---
 
@@ -14,4 +48,5 @@ This repository is an AI chatbot application created using **Python and Streamli
 
 - Python
 - Streamlit
-- OpenAI API (ChatGPT)
+- LangChain
+- OpenAI API (chat and embeddings)
