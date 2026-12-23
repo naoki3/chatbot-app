@@ -23,7 +23,7 @@ Open `demo/index.html` in a browser. It shows how the app works in Japanese and 
 
 ## Setup
 
-Requires Python 3.10.
+Requires Python 3.10 or later (tested on 3.10, 3.13 and 3.14).
 
 ```bash
 pip install -r requirements.txt
